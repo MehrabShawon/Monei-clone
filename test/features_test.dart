@@ -5,12 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:xpense_clone/currencies.dart';
-import 'package:xpense_clone/models.dart';
-import 'package:xpense_clone/pages_home.dart';
-import 'package:xpense_clone/pages_settings.dart';
-import 'package:xpense_clone/state.dart';
-import 'package:xpense_clone/widgets.dart';
+import 'package:monei/currencies.dart';
+import 'package:monei/models.dart';
+import 'package:monei/pages_home.dart';
+import 'package:monei/pages_settings.dart';
+import 'package:monei/state.dart';
+import 'package:monei/widgets.dart';
 
 Transaction tx(String desc, double amt, String type, DateTime d,
         {Category? cat, Account? acc, String? batch}) =>

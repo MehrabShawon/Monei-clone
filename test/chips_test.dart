@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:xpense_clone/models.dart';
-import 'package:xpense_clone/state.dart';
+import 'package:monei/models.dart';
+import 'package:monei/state.dart';
 
 Category cat(int id, String name, String type) =>
     Category()

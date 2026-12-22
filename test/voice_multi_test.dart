@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xpense_clone/models.dart';
-import 'package:xpense_clone/state.dart';
-import 'package:xpense_clone/voice_entry.dart';
-import 'package:xpense_clone/voice_parse.dart';
+import 'package:monei/models.dart';
+import 'package:monei/state.dart';
+import 'package:monei/voice_entry.dart';
+import 'package:monei/voice_parse.dart';
 
 void main() {
   group('voice multi + datetime (v1.0.18)', () {

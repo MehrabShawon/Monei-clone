@@ -1,13 +1,13 @@
 import 'dart:math';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xpense_clone/currencies.dart';
-import 'package:xpense_clone/models.dart';
-import 'package:xpense_clone/pages_accounts.dart';
-import 'package:xpense_clone/pages_home.dart';
-import 'package:xpense_clone/pages_settings.dart';
-import 'package:xpense_clone/state.dart';
-import 'package:xpense_clone/widgets.dart';
+import 'package:monei/currencies.dart';
+import 'package:monei/models.dart';
+import 'package:monei/pages_accounts.dart';
+import 'package:monei/pages_home.dart';
+import 'package:monei/pages_settings.dart';
+import 'package:monei/state.dart';
+import 'package:monei/widgets.dart';
 
 void main() {
   test('statistics month filter counts Dec vs Nov separately', () {

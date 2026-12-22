@@ -2,8 +2,8 @@ import 'dart:ffi';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
-import 'package:xpense_clone/models.dart';
-import 'package:xpense_clone/state.dart';
+import 'package:monei/models.dart';
+import 'package:monei/state.dart';
 
 // v1.0.12: mutations use synchronous Isar writes (writeTxnSync/putSync/
 // deleteSync/loadSync, like original Xpense 1.4.7). The data-layer

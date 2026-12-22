@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xpense_clone/voice_parse.dart';
+import 'package:monei/voice_parse.dart';
 
 void main() {
   const cats = [

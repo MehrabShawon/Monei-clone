@@ -11,7 +11,7 @@ class Account {
   bool ignoreBalance = false;
   String icon = 'wallet';
   DateTime creationDate = DateTime.now();
-  // Forward link: Account owns the link table (matches original Xpense schema).
+  // Forward link: Account owns the link table (link ownership).
   final transactions = IsarLinks<Transaction>();
 }
 
@@ -23,7 +23,7 @@ class Category {
   String icon = 'other';
   int position = 0;
   DateTime creationDate = DateTime.now();
-  // Forward link: Category owns the link table (matches original Xpense schema).
+  // Forward link: Category owns the link table (link ownership).
   final transactions = IsarLinks<Transaction>();
 }
 

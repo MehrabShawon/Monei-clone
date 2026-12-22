@@ -228,7 +228,7 @@ class AppState extends ChangeNotifier {
   Future<Directory> autoBackupDir() async {
     final ext = await getExternalStorageDirectory() ??
         await getApplicationDocumentsDirectory();
-    return Directory('${ext.path}/Xpense backups');
+    return Directory('${ext.path}/Monei backups');
   }
 
   /// Persist paths for the native receiver, (re)schedule or cancel the
@@ -484,14 +484,14 @@ class AppState extends ChangeNotifier {
   }
 
   // ---- Data layer -------------------------------------------------------
-  // Link direction (matches original Xpense schema): Account.transactions and
+  // Link direction (link ownership): Account.transactions and
   // Category.transactions are the FORWARD links; Transaction.account /
   // Transaction.category are backlinks. All writes must therefore add/remove
   // the transaction on the account/category side and save those links.
   // Budget.categories and Transfer.expense/income are forward links with no
   // backlink on the target side.
 
-  // Synchronous writes (v1.0.12): the original Xpense 1.4.7 uses
+  // Synchronous writes (v1.0.12): the synchronous writes are used
   // writeTxnSync/putSync/deleteSync/loadSync throughout, so a tap's
   // write + in-memory update + notifyListeners all land in the same
   // frame instead of after async isolate round-trips. The methods

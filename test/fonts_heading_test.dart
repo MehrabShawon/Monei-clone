@@ -3,7 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xpense_clone/widgets.dart';
+import 'package:monei/widgets.dart';
 
 Future<void> loadFont(String family, String path) async {
   final bytes = await File(path).readAsBytes();

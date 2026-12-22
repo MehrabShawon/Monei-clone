@@ -2,8 +2,8 @@ import 'dart:ffi';
 import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar_community/isar.dart';
-import 'package:xpense_clone/models.dart';
-import 'package:xpense_clone/state.dart';
+import 'package:monei/models.dart';
+import 'package:monei/state.dart';
 
 // Regression for the Dec 14 2026 data-loss bug: deleting ONE transaction
 // wiped ALL transactions. Root cause: real original-app data carries

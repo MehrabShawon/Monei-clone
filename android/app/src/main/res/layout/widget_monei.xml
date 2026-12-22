@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:padding="14dp"
+    android:background="@drawable/widget_bg">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <FrameLayout android:id="@+id/widget_mic"
+            android:layout_width="76dp" android:layout_height="76dp"
+            android:background="@drawable/widget_mic_bg">
+            <ImageView android:layout_width="36dp" android:layout_height="36dp"
+                android:layout_gravity="center"
+                android:src="@drawable/widget_ic_mic"
+                android:contentDescription="Voice entry"/>
+        </FrameLayout>
+        <LinearLayout android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="match_parent" android:orientation="vertical"
+            android:layout_marginStart="12dp">
+            <TextView android:id="@+id/widget_add_expense"
+                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+                android:gravity="center" android:text="+ Add expense"
+                android:textColor="#062C6B" android:textSize="16sp"
+                android:textStyle="bold"
+                android:background="@drawable/widget_btn_primary"/>
+            <TextView android:id="@+id/widget_add_income"
+                android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"
+                android:layout_marginTop="10dp"
+                android:gravity="center" android:text="+ Add income"
+                android:textColor="#B0C6FF" android:textSize="16sp"
+                android:background="@drawable/widget_btn_outline"/>
+        </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="44dp"
+        android:layout_marginTop="10dp" android:orientation="horizontal">
+        <LinearLayout android:id="@+id/widget_food"
+            android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="match_parent" android:orientation="horizontal"
+            android:gravity="center" android:background="@drawable/widget_chip_bg">
+            <ImageView android:layout_width="20dp" android:layout_height="20dp"
+                android:src="@drawable/widget_ic_food" android:contentDescription="Food"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="8dp" android:text="Food"
+                android:textColor="#FFFFFF" android:textSize="15sp"/>
+        </LinearLayout>
+        <LinearLayout android:id="@+id/widget_rickshaw"
+            android:layout_width="0dp" android:layout_weight="1"
+            android:layout_height="match_parent" android:layout_marginStart="10dp"
+            android:orientation="horizontal" android:gravity="center"
+            android:background="@drawable/widget_chip_bg">
+            <ImageView android:layout_width="20dp" android:layout_height="20dp"
+                android:src="@drawable/widget_ic_car" android:contentDescription="Rickshaw"/>
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_marginStart="8dp" android:text="Rickshaw"
+                android:textColor="#FFFFFF" android:textSize="15sp"/>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

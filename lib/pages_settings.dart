@@ -1,5 +1,7 @@
 import 'dart:io';
 import 'icons.dart';
+import 'json_backup.dart';
+import 'dart:convert';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -344,7 +346,7 @@ class _BackupState extends State<BackupRestorePage> {
       if (u != null) { u.lastBackup = DateTime.now();
         await widget.state.saveUser(u); }
       if (mounted) {
-        await Share.shareXFiles([XFile(dest.path)], text: 'Xpense backup');
+        await Share.shareXFiles([XFile(dest.path)], text: 'Monei backup');
       }
     } catch (e) { if (mounted) snack(context, 'Backup failed: $e'); }
     if (mounted) setState(() => busy = false);
@@ -372,15 +374,69 @@ class _BackupState extends State<BackupRestorePage> {
     } catch (e) { if (mounted) snack(context, 'Restore failed: $e'); }
     if (mounted) setState(() => busy = false);
   }
+
+  Future<void> backupJson() async {
+    setState(() => busy = true);
+    try {
+      final s = widget.state;
+      final text = JsonBackup.encodeToString(
+        accounts: s.accounts, categories: s.categories,
+        transactions: s.transactions, transfers: s.transfers,
+        budgets: s.budgets, user: s.user);
+      final ext = await getExternalStorageDirectory() ?? await getApplicationDocumentsDirectory();
+      final dir = Directory('${ext.path}/backup');
+      if (!await dir.exists()) await dir.create(recursive: true);
+      const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      final now = DateTime.now();
+      final stamp = '${now.day.toString().padLeft(2, '0')}_${months[now.month - 1]}_${now.year}';
+      final dest = File('${dir.path}/monei-backup-$stamp.json');
+      await dest.writeAsString(text);
+      if (mounted) await Share.shareXFiles([XFile(dest.path)], text: 'Monei JSON backup');
+    } catch (e) { if (mounted) snack(context, 'JSON backup failed: $e'); }
+    if (mounted) setState(() => busy = false);
+  }
+  Future<void> restoreJson() async {
+    final result = await FilePicker.platform.pickFiles(type: FileType.any);
+    if (result == null || result.files.single.path == null) return;
+    final path = result.files.single.path!;
+    if (!path.toLowerCase().endsWith('.json')) {
+      if (mounted) snack(context, 'Invalid file. Please choose the file with .json extension');
+      return;
+    }
+    String text;
+    try {
+      text = await File(path).readAsString();
+      JsonBackup.decodeAndValidate(text); // reject corrupt files untouched
+    } catch (e) {
+      if (mounted) snack(context, 'Invalid JSON backup: $e');
+      return;
+    }
+    if (!mounted) return;
+    if (!await confirmDialog(context, 'Restore JSON backup',
+        'This will replace all current data with the JSON backup file.')) return;
+    setState(() => busy = true);
+    try {
+      JsonBackup.importInto(widget.state.isar!, text);
+      await widget.state.init();
+      if (mounted) snack(context, 'Data restored from JSON backup.');
+    } catch (e) { if (mounted) snack(context, 'JSON restore failed: $e'); }
+    if (mounted) setState(() => busy = false);
+  }
   @override Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Backup & restore')),
     body: ListView(padding: const EdgeInsets.fromLTRB(18, 14, 18, 24), children: [
-      Text('Save a backup file of your data (accounts, transactions, budgets and categories) to your device. You can restore the data when you reinstall Xpense.',
+      Text('Save a backup file of your data (accounts, transactions, budgets and categories) to your device. You can restore the data when you reinstall Monei.',
           style: TextStyle(fontSize: 15, height: 1.45, color: xMuted(context))),
       const SizedBox(height: 21),
       FormButton(busy ? 'Please wait' : 'Create backup', busy ? null : backup),
       const SizedBox(height: 10),
       FormButton('Restore from backup', busy ? null : restore),
+      const SizedBox(height: 18),
+      const Text('JSON backup (full data, readable file)', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600)),
+      const SizedBox(height: 10),
+      FormButton(busy ? 'Please wait' : 'Create JSON backup', busy ? null : backupJson),
+      const SizedBox(height: 10),
+      FormButton('Restore from JSON backup', busy ? null : restoreJson),
       if (widget.state.user?.lastBackup != null)
         Padding(padding: const EdgeInsets.only(top: 18),
           child: Text('Last backup: ${dateLabel(widget.state.user!.lastBackup!)} ${timeLabel(widget.state.user!.lastBackup!)}',
@@ -390,7 +446,7 @@ class _BackupState extends State<BackupRestorePage> {
           widget.state.featAutoBackup
               ? (widget.state.lastAutoBackup == null
                   ? 'Auto backup: on, daily at 11:55 PM (kept in '
-                      'Android/data/com.shawon.xpense/files/Xpense backups)'
+                      'Android/data/com.shawon.xpense/files/Monei backups)'
                   : 'Last auto backup: ${dateLabel(widget.state.lastAutoBackup!)} '
                       '${timeLabel(widget.state.lastAutoBackup!)}')
               : 'Auto backup: off (turn it on in Settings, Features)',

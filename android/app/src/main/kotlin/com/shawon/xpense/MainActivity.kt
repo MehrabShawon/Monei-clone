@@ -44,8 +44,8 @@ class MainActivity : FlutterActivity() {
                 "update" -> {
                     val mgr = AppWidgetManager.getInstance(this)
                     val ids = mgr.getAppWidgetIds(
-                        ComponentName(this, XpenseWidgetProvider::class.java))
-                    XpenseWidgetProvider.updateAll(this, mgr, ids)
+                        ComponentName(this, MoneiWidgetProvider::class.java))
+                    MoneiWidgetProvider.updateAll(this, mgr, ids)
                     result.success(true)
                 }
                 else -> result.notImplemented()

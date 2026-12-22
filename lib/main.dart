@@ -12,7 +12,7 @@ import 'widgets.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await XFonts.loadSaved();
-  runApp(const XpenseApp());
+  runApp(const MoneiApp());
 }
 
 ThemeData xTheme(Brightness b) {
@@ -55,11 +55,11 @@ ThemeData xTheme(Brightness b) {
 }
 
 
-class XpenseApp extends StatefulWidget {
-  const XpenseApp({super.key});
-  @override State<XpenseApp> createState() => _XpenseAppState();
+class MoneiApp extends StatefulWidget {
+  const MoneiApp({super.key});
+  @override State<MoneiApp> createState() => _MoneiAppState();
 }
-class _XpenseAppState extends State<XpenseApp> {
+class _MoneiAppState extends State<MoneiApp> {
   final state = AppState();
   bool _precached = false;
   @override void initState() { super.initState(); state.init(); }
@@ -74,12 +74,12 @@ class _XpenseAppState extends State<XpenseApp> {
         ]);
       }
       final themeName = state.user?.theme ?? 'system';
-      return MaterialApp(title: 'Xpense', debugShowCheckedModeBanner: false,
+      return MaterialApp(title: 'Monei', debugShowCheckedModeBanner: false,
         theme: xTheme(Brightness.light), darkTheme: xTheme(Brightness.dark),
         themeMode: themeName == 'light' ? ThemeMode.light
             : themeName == 'dark' ? ThemeMode.dark : ThemeMode.system,
         home: !state.loaded
-            ? const Scaffold(body: Center(child: CircularProgressIndicator()))
+            ? const MoneiSplash()
             : state.needsSetup ? OnboardingPage(state) : HomeShell(state));
     });
   }
@@ -153,5 +153,42 @@ class _HomeShellState extends State<HomeShell> {
                   : XColors.navInactive)))),
         ]))),
     );
+  }
+}
+
+
+/// Redesigned interactive starting page (Monei v1.0.0).
+class MoneiSplash extends StatefulWidget {
+  const MoneiSplash({super.key});
+  @override State<MoneiSplash> createState() => _MoneiSplashState();
+}
+class _MoneiSplashState extends State<MoneiSplash> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 1400))..repeat(reverse: true);
+  bool _tapped = false;
+  @override void dispose() { _c.dispose(); super.dispose(); }
+  @override Widget build(BuildContext context) {
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    return Scaffold(body: GestureDetector(
+      onTap: () => setState(() => _tapped = !_tapped),
+      child: Container(
+        decoration: BoxDecoration(gradient: LinearGradient(
+          begin: Alignment.topLeft, end: Alignment.bottomRight,
+          colors: dark ? const [Color(0xFF07142E), Color(0xFF000000)] : const [Color(0xFFEAF1F8), Color(0xFFFFFFFF)])),
+        child: Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+          ScaleTransition(scale: Tween(begin: .92, end: 1.05).animate(CurvedAnimation(parent: _c, curve: Curves.easeInOut)),
+            child: Container(width: 112, height: 112,
+              decoration: BoxDecoration(shape: BoxShape.circle, color: const Color(0xFF1A3A5C),
+                boxShadow: [BoxShadow(color: const Color(0xFF4D7CFE).withOpacity(.45), blurRadius: 32)]),
+              child: const Center(child: Text('M', style: TextStyle(fontSize: 56, fontWeight: FontWeight.w800, color: Colors.white))))),
+          const SizedBox(height: 24),
+          const Text('Monei', style: TextStyle(fontSize: 40, fontWeight: FontWeight.w800, letterSpacing: 1.2)),
+          const SizedBox(height: 8),
+          Text(_tapped ? 'Your money, clearly tracked.' : 'Tap the coin. Track with calm.',
+            style: const TextStyle(fontSize: 16)),
+          const SizedBox(height: 28),
+          const SizedBox(width: 180, child: LinearProgressIndicator()),
+        ])),
+      ),
+    ));
   }
 }

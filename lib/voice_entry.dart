@@ -44,7 +44,7 @@ class VoiceProviderPreset {
 
 const voiceProviderPresets = <String, VoiceProviderPreset>{
   'gemini': VoiceProviderPreset('Gemini',
-      'https://generativelanguage.googleapis.com/v1beta', 'gemini-2.5-flash',
+      'https://generativelanguage.googleapis.com/v1beta', 'gemini-3.5-flash-lite',
       'Audio built in. Best for Bangla.'),
   'openai': VoiceProviderPreset('OpenAI', 'https://api.openai.com/v1',
       'gpt-4o-mini', 'Whisper transcription + chat parse. Paid.'),
@@ -65,6 +65,66 @@ VoiceApiProfile newVoiceProfile(String provider) {
       baseUrl: preset.baseUrl, model: preset.model);
 }
 
+/// Repairs a saved profile in place (v1.0.21). Shawon's migrated Gemini
+/// profile had base "...googleapis.com" (no /v1beta) and model
+/// "v1beta, v1", so every request 404'd. Normalizing on load, on save,
+/// and before each request makes that class of typo self-healing.
+/// v1.0.22: gemini-2.5-flash is closed for new users (Google error on
+/// Shawon's phone, Dec 15); saved profiles still on it migrate to
+/// gemini-3.5-flash-lite, which he verified working on-device.
+VoiceApiProfile normalizeVoiceProfile(VoiceApiProfile p) {
+  p.baseUrl = p.baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
+  p.model = p.model.trim();
+  if (p.provider == 'gemini') {
+    if (p.baseUrl.isEmpty) {
+      p.baseUrl = voiceProviderPresets['gemini']!.baseUrl;
+    } else if (p.baseUrl.endsWith('/v1')) {
+      p.baseUrl = '${p.baseUrl.substring(0, p.baseUrl.length - 3)}/v1beta';
+    } else if (!p.baseUrl.endsWith('/v1beta')) {
+      p.baseUrl = '${p.baseUrl}/v1beta';
+    }
+    var m = p.model;
+    if (m.startsWith('models/')) m = m.substring(7);
+    final invalid = m.isEmpty || m.contains(',') || m.contains(' ') ||
+        m == 'v1' || m == 'v1beta' || !m.startsWith('gemini-') ||
+        m == 'gemini-2.5-flash';
+    p.model = invalid ? 'gemini-3.5-flash-lite' : m;
+  }
+  return p;
+}
+
+/// Exact Gemini endpoint, e.g.
+/// https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=...
+Uri geminiGenerateContentUri(VoiceApiProfile cfg) {
+  normalizeVoiceProfile(cfg);
+  return Uri.parse('${cfg.baseUrl}/models/${cfg.model}:generateContent')
+      .replace(queryParameters: {
+        if (cfg.apiKey.trim().isNotEmpty) 'key': cfg.apiKey.trim(),
+      });
+}
+
+/// Human-readable API error: prefer the server's error.message, never
+/// show a bare "404:" with nothing after it.
+String apiErrorMessage(int status, String body) {
+  var detail = body.trim();
+  try {
+    final j = jsonDecode(detail);
+    if (j is Map) {
+      final err = j['error'];
+      if (err is Map && (err['message'] ?? '').toString().trim().isNotEmpty) {
+        detail = err['message'].toString().trim();
+      } else if ((j['message'] ?? '').toString().trim().isNotEmpty) {
+        detail = j['message'].toString().trim();
+      }
+    }
+  } catch (_) {}
+  if (detail.isEmpty) {
+    detail = 'empty response from server (check model name and base URL)';
+  }
+  if (detail.length > 300) detail = detail.substring(0, 300);
+  return 'API error $status: $detail';
+}
+
 /// Loads profiles; migrates the v1.0.17-19 single config to profile 1.
 List<VoiceApiProfile> loadVoiceProfiles(AppState s) {
   final p = s.prefs;
@@ -74,7 +134,17 @@ List<VoiceApiProfile> loadVoiceProfiles(AppState s) {
       final list = jsonDecode(raw) as List;
       final out = [for (final e in list)
         if (e is Map) VoiceApiProfile.fromJson(Map<String, dynamic>.from(e))];
-      if (out.isNotEmpty) return out;
+      if (out.isNotEmpty) {
+        final before = jsonEncode([for (final e in out) e.toJson()]);
+        for (final e in out) { normalizeVoiceProfile(e); }
+        if (jsonEncode([for (final e in out) e.toJson()]) != before) {
+          // Persist the repair silently: load can run during build, so
+          // no notifyListeners here.
+          p?.setString('voice_api_profiles',
+              jsonEncode([for (final e in out) e.toJson()]));
+        }
+        return out;
+      }
     } catch (_) {}
   }
   final oldKey = p?.getString('voice_api_key') ?? '';
@@ -85,6 +155,7 @@ List<VoiceApiProfile> loadVoiceProfiles(AppState s) {
       ..apiKey = oldKey
       ..baseUrl = p?.getString('voice_api_base') ?? newVoiceProfile(provider).baseUrl
       ..model = p?.getString('voice_api_model') ?? newVoiceProfile(provider).model;
+    normalizeVoiceProfile(prof);
     saveVoiceProfiles(s, [prof]);
     return [prof];
   }
@@ -238,7 +309,7 @@ Future<String> _postJson(Uri uri, Map<String, String> headers, Object body) asyn
     final resp = await req.close().timeout(const Duration(seconds: 60));
     final text = await resp.transform(utf8.decoder).join();
     if (resp.statusCode >= 300) {
-      throw VoiceApiException('API error ${resp.statusCode}: ${text.length > 300 ? text.substring(0, 300) : text}', resp.statusCode);
+      throw VoiceApiException(apiErrorMessage(resp.statusCode, text), resp.statusCode);
     }
     return text;
   } finally {
@@ -250,10 +321,11 @@ Future<String> _postJson(Uri uri, Map<String, String> headers, Object body) asyn
 Future<List<VoiceParse>> transcribeWithProfile(
     AppState s, File audio, VoiceApiProfile cfg) async {
   final bytes = await audio.readAsBytes();
-  final base = cfg.baseUrl.replaceAll(RegExp(r'/$'), '');
+  normalizeVoiceProfile(cfg);
+  final base = cfg.baseUrl;
   if (cfg.provider == 'gemini') {
     final text = await _postJson(
-      Uri.parse('$base/models/${cfg.model}:generateContent'),
+      geminiGenerateContentUri(cfg),
       {'x-goog-api-key': cfg.apiKey},
       {'contents': [{'parts': [
         {'text': _prompt(s)},
@@ -300,8 +372,8 @@ Future<List<VoiceParse>> transcribeWithProfile(
     final text = await resp.transform(utf8.decoder).join();
     if (resp.statusCode >= 300) {
       throw VoiceApiException(
-          'Transcription error ${resp.statusCode} (audio may be unsupported by ${cfg.name}): '
-          '${text.length > 200 ? text.substring(0, 200) : text}', resp.statusCode);
+          'Transcription error (audio may be unsupported by ${cfg.name}): '
+          '${apiErrorMessage(resp.statusCode, text)}', resp.statusCode);
     }
     transcript = (jsonDecode(text) as Map)['text'].toString();
   } finally {
@@ -324,9 +396,10 @@ Future<List<VoiceParse>> transcribeWithProfile(
 
 Future<String> testVoiceProfile(VoiceApiProfile cfg) async {
   if (!cfg.ready) throw 'Enter an API key first.';
-  final base = cfg.baseUrl.replaceAll(RegExp(r'/$'), '');
+  normalizeVoiceProfile(cfg);
+  final base = cfg.baseUrl;
   if (cfg.provider == 'gemini') {
-    await _postJson(Uri.parse('$base/models/${cfg.model}:generateContent'),
+    await _postJson(geminiGenerateContentUri(cfg),
         {'x-goog-api-key': cfg.apiKey},
         {'contents': [{'parts': [{'text': 'Reply with OK'}]}]});
   } else {
@@ -552,7 +625,7 @@ class _EditState extends State<_VoiceProfileEditPage> {
 
   @override void initState() {
     super.initState();
-    final c = widget.profile;
+    final c = normalizeVoiceProfile(widget.profile);
     provider = c.provider;
     nameC = TextEditingController(text: c.name);
     keyC = TextEditingController(text: c.apiKey);
@@ -560,12 +633,12 @@ class _EditState extends State<_VoiceProfileEditPage> {
     modelC = TextEditingController(text: c.model);
   }
 
-  VoiceApiProfile _collect() => widget.profile
+  VoiceApiProfile _collect() => normalizeVoiceProfile(widget.profile
     ..name = nameC.text.trim().isEmpty ? voiceProviderPresets[provider]!.label : nameC.text.trim()
     ..provider = provider
     ..apiKey = keyC.text.trim()
     ..baseUrl = baseC.text.trim()
-    ..model = modelC.text.trim();
+    ..model = modelC.text.trim());
 
   void _provider(String v) => setState(() {
         provider = v;
@@ -601,10 +674,16 @@ class _EditState extends State<_VoiceProfileEditPage> {
                   onPressed: () => setState(() => showKey = !showKey)))),
       const SizedBox(height: 14),
       TextField(controller: baseC,
-          decoration: const InputDecoration(labelText: 'Base URL', border: OutlineInputBorder())),
+          decoration: InputDecoration(labelText: 'Base URL', border: const OutlineInputBorder(),
+              helperText: provider == 'gemini'
+                  ? 'Leave as is. /v1beta is added automatically if missing.'
+                  : null)),
       const SizedBox(height: 14),
       TextField(controller: modelC,
-          decoration: const InputDecoration(labelText: 'Model', border: OutlineInputBorder())),
+          decoration: InputDecoration(labelText: 'Model', border: const OutlineInputBorder(),
+              helperText: provider == 'gemini'
+                  ? 'Default gemini-3.5-flash-lite. A wrong name is auto-fixed.'
+                  : null)),
       if (status != null) Padding(padding: const EdgeInsets.only(top: 14),
           child: Text(status!, style: TextStyle(height: 1.4,
               color: status!.startsWith('Connection OK')
@@ -617,6 +696,8 @@ class _EditState extends State<_VoiceProfileEditPage> {
         setState(() { testing = true; status = null; });
         try {
           final r = await testVoiceProfile(_collect());
+          baseC.text = widget.profile.baseUrl;
+          modelC.text = widget.profile.model;
           if (mounted) setState(() => status = r);
         } catch (e) {
           if (mounted) setState(() => status = '$e');

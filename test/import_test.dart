@@ -5,9 +5,9 @@ import 'package:isar_community/isar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:xpense_clone/icons.dart';
-import 'package:xpense_clone/models.dart';
-import 'package:xpense_clone/state.dart';
+import 'package:monei/icons.dart';
+import 'package:monei/models.dart';
+import 'package:monei/state.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();

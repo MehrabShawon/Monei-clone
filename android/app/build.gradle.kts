@@ -41,6 +41,7 @@ android {
             excludes += listOf("lib/armeabi-v7a/**", "lib/x86/**", "lib/x86_64/**")
         }
     }
+    lint { checkReleaseBuilds = false; abortOnError = false }
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

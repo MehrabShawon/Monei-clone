@@ -1,7 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:xpense_clone/auto_backup.dart';
+import 'package:monei/auto_backup.dart';
 
 void main() {
   test('auto backup naming', () {
